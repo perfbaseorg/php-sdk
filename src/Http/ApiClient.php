@@ -32,7 +32,7 @@ class ApiClient
         $this->defaultHeaders = [
             'Authorization' => 'Bearer ' . $this->config->getApiKey(),
             'Accept' => 'application/json',
-            'User-Agent' => sprintf('Perfbase-PHP-SDK/%s', Perfbase::VERSION),
+            'User-Agent' => sprintf('Perfbase-PHP-SDK/%s', Perfbase::version()),
             'Connection' => 'keep-alive',
         ];
 

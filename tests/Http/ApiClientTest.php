@@ -8,6 +8,7 @@ use Perfbase\SDK\Config;
 use Perfbase\SDK\Exception\PerfbaseInvalidConfigException;
 use Perfbase\SDK\Http\ApiClient;
 use Perfbase\SDK\Http\HttpClientInterface;
+use Perfbase\SDK\Perfbase;
 use Perfbase\SDK\SubmitResult;
 use Perfbase\SDK\Tests\BaseTest;
 
@@ -68,7 +69,7 @@ class ApiClientTest extends BaseTest
         $this->assertEquals('Bearer test-api-key', $headers['Authorization']);
         $this->assertEquals('application/json', $headers['Accept']);
         $this->assertEquals('keep-alive', $headers['Connection']);
-        $this->assertStringContainsString('Perfbase-PHP-SDK/', $headers['User-Agent']);
+        $this->assertSame('Perfbase-PHP-SDK/' . Perfbase::version(), $headers['User-Agent']);
     }
 
     /**
