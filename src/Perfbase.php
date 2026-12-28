@@ -10,6 +10,7 @@ use Perfbase\SDK\Extension\ExtensionInterface;
 use Perfbase\SDK\Extension\PerfbaseExtension;
 use Perfbase\SDK\Http\ApiClient;
 use Perfbase\SDK\SubmitResult;
+use Perfbase\SDK\Utils\PackageUtils;
 
 /**
  * Main client class for the Perfbase SDK
@@ -23,9 +24,14 @@ use Perfbase\SDK\SubmitResult;
 class Perfbase
 {
     /**
-     * The version of the Perfbase SDK
+     * @deprecated It has the number of an old release. Use version()
      */
     public const VERSION = '1.9.0';
+
+    /**
+     * The name of this package
+     */
+    private const PACKAGE = 'perfbase/php-sdk';
 
     /**
      * The default span name used when starting a profiling session
@@ -55,6 +61,15 @@ class Perfbase
      * @var array<string>
      */
     private array $activeSpanNames = [];
+
+    /**
+     * The version of the Perfbase SDK that is installed, such as `1.10.0`
+     * @return string
+     */
+    public static function version(): string
+    {
+        return PackageUtils::getInstalledVersion(self::PACKAGE);
+    }
 
     /**
      * Initialises the Perfbase SDK with the provided configuration
