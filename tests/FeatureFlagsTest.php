@@ -39,6 +39,7 @@ class FeatureFlagsTest extends BaseTest
             FeatureFlags::TrackMagicMethods,
             FeatureFlags::TrackOpcache,
             FeatureFlags::TrackStreams,
+            FeatureFlags::TrackHost,
         ];
     }
 
@@ -98,6 +99,7 @@ class FeatureFlagsTest extends BaseTest
             'PERFBASE_FLAG_MAGIC_METHODS' => FeatureFlags::TrackMagicMethods,
             'PERFBASE_FLAG_OPCACHE' => FeatureFlags::TrackOpcache,
             'PERFBASE_FLAG_STREAMS' => FeatureFlags::TrackStreams,
+            'PERFBASE_FLAG_HOST' => FeatureFlags::TrackHost,
             'PERFBASE_FLAG_ALL' => FeatureFlags::AllFlags,
         ];
 
@@ -120,6 +122,7 @@ class FeatureFlagsTest extends BaseTest
             'PERFBASE_FLAG_MAGIC_METHODS' => 1 << 21,
             'PERFBASE_FLAG_OPCACHE' => 1 << 22,
             'PERFBASE_FLAG_STREAMS' => 1 << 23,
+            'PERFBASE_FLAG_HOST' => 1 << 24,
             'PERFBASE_FLAG_ALL' => 0,
         ];
 
@@ -158,6 +161,15 @@ class FeatureFlagsTest extends BaseTest
     /**
      * @covers \Perfbase\SDK\FeatureFlags
      */
+    public function testTheListOfRunningProgramsIsNotSentByDefault(): void
+    {
+        $this->assertFalse($this->isFlagEnabled(FeatureFlags::DefaultFlags, FeatureFlags::TrackProcessList));
+        $this->assertTrue($this->isFlagEnabled(FeatureFlags::ValidFlagsMask, FeatureFlags::TrackProcessList));
+    }
+
+    /**
+     * @covers \Perfbase\SDK\FeatureFlags
+     */
     public function testDefaultFlagsRetainCoreDefaultCoverage(): void
     {
         $expectedFlags = [
@@ -172,11 +184,11 @@ class FeatureFlagsTest extends BaseTest
             FeatureFlags::TrackMail,
             FeatureFlags::TrackFileOperations,
             FeatureFlags::TrackProc,
-            FeatureFlags::TrackProcessList,
             FeatureFlags::TrackErrors,
             FeatureFlags::TrackMagicMethods,
             FeatureFlags::TrackOpcache,
             FeatureFlags::TrackStreams,
+            FeatureFlags::TrackHost,
         ];
 
         foreach ($expectedFlags as $flag) {

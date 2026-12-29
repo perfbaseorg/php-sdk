@@ -9,7 +9,7 @@ namespace Perfbase\SDK;
  *
  * Semantics (applied by the extension):
  * - `0` or `AllFlags`: every feature except the opt-in flags
- *   (`UsePreciseClock` and `TrackCpuTime`)
+ *   (`UsePreciseClock`, `TrackCpuTime` and `TrackProcessList`)
  * - A mask containing only opt-in flags: that default set plus those flags
  *   (e.g. `TrackCpuTime` alone = everything in the default set + CPU time)
  * - Any mask containing a regular flag: exactly the named features
@@ -27,9 +27,10 @@ class FeatureFlags
     /**
      * SDK-curated defaults.
      *
-     * Every non-deprecated feature except per-function CPU time and memory
-     * allocation tracking, which add per-call overhead that many integrations
-     * do not need on the happy path. Includes `UsePreciseClock` so sub-tick
+     * Every non-deprecated feature except the list of running programs, which
+     * can hold what was typed on their command lines, and except per-function
+     * CPU time and memory allocation tracking, which add per-call overhead that
+     * many integrations do not need on the happy path. Includes `UsePreciseClock` so sub-tick
      * timings are not quantised to zero on hosts without a usable TSC.
      */
     public const DefaultFlags =
@@ -44,11 +45,11 @@ class FeatureFlags
         self::TrackMail |
         self::TrackFileOperations |
         self::TrackProc |
-        self::TrackProcessList |
         self::TrackErrors |
         self::TrackMagicMethods |
         self::TrackOpcache |
-        self::TrackStreams;
+        self::TrackStreams |
+        self::TrackHost;
 
     /**
      * Bits reserved by the extension. They belonged to flags that never had
@@ -85,6 +86,7 @@ class FeatureFlags
         self::TrackMagicMethods |
         self::TrackOpcache |
         self::TrackStreams |
+        self::TrackHost |
         self::DeprecatedFlagsMask;
 
     /**
@@ -187,7 +189,7 @@ class FeatureFlags
     public const TrackProc = 1 << 18;
 
     /**
-     * Capture the top-N running processes at trace end.
+     * Opt-in. Capture the top-N running processes at trace end.
      */
     public const TrackProcessList = 1 << 19;
 
@@ -213,4 +215,10 @@ class FeatureFlags
      * metadata. Accepted but inert on older PHP versions.
      */
     public const TrackStreams = 1 << 23;
+
+    /**
+     * Describe the server: host name, kernel, processors, memory and disks.
+     * Older extensions, which always do, ignore this flag.
+     */
+    public const TrackHost = 1 << 24;
 }

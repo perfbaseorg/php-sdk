@@ -246,8 +246,8 @@ $perfbase->setFlags(FeatureFlags::TrackCpuTime | FeatureFlags::TrackMemoryAlloca
 
 Flags mirror the extension's `PERFBASE_FLAG_*` constants. Wall time is always tracked.
 
-- `FeatureFlags::DefaultFlags` (the default) — every flag below except `TrackCpuTime` and `TrackMemoryAllocation`.
-- `FeatureFlags::AllFlags` (`0`) — every feature except the opt-in flags `UsePreciseClock` and `TrackCpuTime`.
+- `FeatureFlags::DefaultFlags` (the default) — every flag below except `TrackCpuTime`, `TrackMemoryAllocation` and `TrackProcessList`.
+- `FeatureFlags::AllFlags` (`0`) — every feature except the opt-in flags `UsePreciseClock`, `TrackCpuTime` and `TrackProcessList`.
 - A mask of **only** opt-in flags means "the extension's default set plus those", so `FeatureFlags::TrackCpuTime` on its own enables everything plus CPU time.
 - Any mask containing a regular flag enables **exactly** those features. `AllFlags | TrackPdo` is just `TrackPdo`.
 
@@ -266,11 +266,12 @@ Flags mirror the extension's `PERFBASE_FLAG_*` constants. Wall time is always tr
 | `TrackMail` | `mail()` calls |
 | `TrackFileOperations` | `fopen`, `fread`, `fwrite`, and related file I/O |
 | `TrackProc` | `exec`, `shell_exec`, `proc_open`, `popen` and the `sleep` family |
-| `TrackProcessList` | Capture the top running processes on the host at trace end |
+| `TrackProcessList` | **Opt-in.** Capture the top running processes on the host at trace end |
 | `TrackErrors` | Count and sample PHP errors, warnings, and notices (PHP 8.0+) |
 | `TrackMagicMethods` | Count magic method invocations (`__call`, `__get`, ...) |
 | `TrackOpcache` | OPcache hit/miss deltas and memory statistics |
 | `TrackStreams` | PHP 8.6+: stream errors and `Io\Poll\Context::wait` metadata (inert on older PHP) |
+| `TrackHost` | Describe the server: host name, kernel, processors, memory and disks |
 
 `TrackWallTime`, `TrackArguments`, `TrackFileDefinitions`, `TrackSessions`, `TrackSerialization` and `TrackRegex` are deprecated: they never had any effect and the extension ignores their bits. They are still accepted so existing configuration keeps working; remove them when convenient.
 
