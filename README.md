@@ -371,18 +371,13 @@ if (Perfbase::isAvailable()) {
 
 ### URL sanitisation
 
-`Perfbase\SDK\Utils\UrlSanitizer` prepares a URL for a trace attribute such as `http_url`. It keeps the query string (`/ajax.php?method=example` is often what identifies the operation) and replaces a parameter value with `REDACTED` when the name looks like a credential or the value itself looks secret. A path segment that looks secret becomes `[hidden]`. It also drops `user:pass@` and the `#fragment`.
-
-Looks secret means: UUIDs, hex of 16 or more characters, JWTs, e-mail addresses, long random strings, numbers of 12 or more digits, and, right after a word such as `reset`, `token`, `invite` or `share`, any 8 or more characters with a digit or mixed case. Words, slugs, dates and ordinary numbers stay. The exact rule is in `Utils\SecretDetector`.
+`Perfbase\SDK\Utils\UrlSanitizer` prepares a URL for a trace attribute such as `http_url`. It keeps the query string (`/ajax.php?method=example` is often what identifies the operation) and replaces the value of any parameter whose name looks like a credential with `REDACTED`. It also drops `user:pass@` and the `#fragment`.
 
 ```php
 use Perfbase\SDK\Utils\UrlSanitizer;
 
 UrlSanitizer::sanitize('https://example.com/ajax.php?method=example&access_token=abc');
 // https://example.com/ajax.php?method=example&access_token=REDACTED
-
-UrlSanitizer::sanitize('https://example.com/reset/8f3kQ9xLmP2vN7?user=jane%40example.com');
-// https://example.com/reset/[hidden]?user=REDACTED
 
 // Add application-specific names (matched as whole words, case-insensitive)
 UrlSanitizer::sanitize($url, ['coupon', 'order_ref']);
