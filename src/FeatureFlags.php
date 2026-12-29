@@ -28,7 +28,7 @@ class FeatureFlags
      * SDK-curated defaults.
      *
      * Every non-deprecated feature except the list of running programs, which
-     * can hold what was typed on their command lines, and except per-function
+     * says what else runs on the server, and except per-function
      * CPU time and memory allocation tracking, which add per-call overhead that
      * many integrations do not need on the happy path. Includes `UsePreciseClock` so sub-tick
      * timings are not quantised to zero on hosts without a usable TSC.
