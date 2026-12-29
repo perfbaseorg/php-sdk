@@ -6,10 +6,11 @@ namespace Perfbase\SDK\Utils;
  * Removes credentials from URLs before they are attached to a trace.
  *
  * Query strings are kept (`/ajax.php?method=example` is what makes a trace
- * useful), but the value of any parameter whose name looks like a credential
- * is replaced with `REDACTED`. User info (`user:pass@`) and the fragment are
- * dropped. Everything else, including parameter order and encoding, is left
- * untouched.
+ * useful), but a parameter value is replaced with `REDACTED` when the name
+ * looks like a credential or the value itself looks secret. A path segment that
+ * looks secret becomes `[hidden]` (the rule is in {@see SecretDetector}). User
+ * info (`user:pass@`) and the fragment are dropped. Everything else, including
+ * parameter order and encoding, is left untouched.
  *
  * Parameter names are split into words on `_`, `-`, `.`, `[`, `]`, spaces and
  * camelCase boundaries, so `access_token`, `user[password]` and `apiKey` all
@@ -18,6 +19,7 @@ namespace Perfbase\SDK\Utils;
 class UrlSanitizer
 {
     public const REDACTED = 'REDACTED';
+    public const HIDDEN = '[hidden]';
 
     /**
      * A parameter is sensitive when any word of its name is one of these.
@@ -99,7 +101,7 @@ class UrlSanitizer
         $base = $queryPosition === false ? $url : self::slice($url, 0, $queryPosition);
         $query = $queryPosition === false ? null : self::slice($url, $queryPosition + 1);
 
-        $base = self::stripUserInfo($base);
+        $base = self::hidePath(self::stripUserInfo($base));
 
         if ($query === null) {
             return $base;
@@ -119,7 +121,10 @@ class UrlSanitizer
             $equalsPosition = strpos($pair, '=');
             $rawName = $equalsPosition === false ? $pair : self::slice($pair, 0, $equalsPosition);
 
-            if (!self::isSensitiveName(rawurldecode(str_replace('+', ' ', $rawName)), $extraWords)) {
+            if (!self::isSensitiveName(rawurldecode(str_replace('+', ' ', $rawName)), $extraWords)
+                && ($equalsPosition === false
+                    || !self::isSecretValue(self::slice($pair, $equalsPosition + 1), $additionalSensitiveNames))
+            ) {
                 continue;
             }
 
@@ -198,6 +203,51 @@ class UrlSanitizer
         }
 
         return $words;
+    }
+
+    /**
+     * Replace every path segment that looks secret. Scheme and host stay.
+     */
+    private static function hidePath(string $base): string
+    {
+        $prefix = '';
+        if (preg_match('~^(?:[A-Za-z][A-Za-z0-9+.\-]*:)?//[^/]*~', $base, $matches) === 1) {
+            $prefix = $matches[0];
+        }
+
+        $segments = explode('/', self::slice($base, strlen($prefix)));
+        $previous = '';
+        foreach ($segments as $index => $segment) {
+            if ($segment === '') {
+                continue;
+            }
+
+            if (SecretDetector::looksSecretAfter($segment, $previous)) {
+                $segments[$index] = self::HIDDEN;
+            }
+
+            $previous = $segment;
+        }
+
+        return $prefix . implode('/', $segments);
+    }
+
+    /**
+     * Whether a raw query value must be redacted although its name is harmless.
+     * A value that is itself a URL or a path is checked like one.
+     *
+     * @param array<string> $additionalSensitiveNames
+     */
+    private static function isSecretValue(string $rawValue, array $additionalSensitiveNames): bool
+    {
+        $value = rawurldecode(str_replace('+', ' ', $rawValue));
+
+        if (strpos($value, '/') === 0 || strpos($value, '://') !== false) {
+            return self::sanitize($value, $additionalSensitiveNames) !== $value;
+        }
+
+        // A `+` that was sent encoded is data (`%2B66...`), not a space.
+        return SecretDetector::looksSecret($value);
     }
 
     /**

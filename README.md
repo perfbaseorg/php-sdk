@@ -154,7 +154,8 @@ try {
     
 } catch (Exception $e) {
     $perfbase->setAttribute('status', 'error');
-    $perfbase->setAttribute('error_message', $e->getMessage());
+    // The class only: messages can hold personal data and secrets
+    $perfbase->setAttribute('exception', get_class($e));
 } finally {
     // Always stop the span
     $perfbase->stopTraceSpan('api_request');
@@ -304,7 +305,7 @@ $perfbase->setAttribute('cache_hit_ratio', '0.85');
 ```
 
 #### `submitTrace(): SubmitResult`
-Submit collected profiling data to Perfbase. Resets the session on success; preserves trace state on failure so callers can decide whether to retry or discard.
+Submit collected profiling data to Perfbase. The session is reset in every case (success, refusal or exception), so a trace that could not be sent is gone and never mixes into the next one.
 
 The SDK sends the exact raw bytes returned by `perfbase_get_data()` as the request body. It adds the payload encoding version and client-created timestamp as HTTP headers; it does not JSON-wrap or base64-encode the trace payload.
 
@@ -319,7 +320,7 @@ The returned `SubmitResult` provides:
 $result = $perfbase->submitTrace();
 
 if (!$result->isSuccess()) {
-    // Handle failure — trace state is preserved for retry
+    // The trace has already been cleared; log it and carry on
     error_log("Trace submission failed: " . $result->getMessage());
 }
 ```
@@ -369,13 +370,18 @@ if (Perfbase::isAvailable()) {
 
 ### URL sanitisation
 
-`Perfbase\SDK\Utils\UrlSanitizer` prepares a URL for a trace attribute such as `http_url`. It keeps the query string (`/ajax.php?method=example` is often what identifies the operation) and replaces the value of any parameter whose name looks like a credential with `REDACTED`. It also drops `user:pass@` and the `#fragment`.
+`Perfbase\SDK\Utils\UrlSanitizer` prepares a URL for a trace attribute such as `http_url`. It keeps the query string (`/ajax.php?method=example` is often what identifies the operation) and replaces a parameter value with `REDACTED` when the name looks like a credential or the value itself looks secret. A path segment that looks secret becomes `[hidden]`. It also drops `user:pass@` and the `#fragment`.
+
+Looks secret means: UUIDs, hex of 16 or more characters, JWTs, e-mail addresses, long random strings, numbers of 12 or more digits, and, right after a word such as `reset`, `token`, `invite` or `share`, any 8 or more characters with a digit or mixed case. Words, slugs, dates and ordinary numbers stay. The exact rule is in `Utils\SecretDetector`.
 
 ```php
 use Perfbase\SDK\Utils\UrlSanitizer;
 
 UrlSanitizer::sanitize('https://example.com/ajax.php?method=example&access_token=abc');
 // https://example.com/ajax.php?method=example&access_token=REDACTED
+
+UrlSanitizer::sanitize('https://example.com/reset/8f3kQ9xLmP2vN7?user=jane%40example.com');
+// https://example.com/reset/[hidden]?user=REDACTED
 
 // Add application-specific names (matched as whole words, case-insensitive)
 UrlSanitizer::sanitize($url, ['coupon', 'order_ref']);
@@ -404,7 +410,7 @@ try {
 // interrupt your application.
 $result = $perfbase->submitTrace();
 if ($result->isRetryable()) {
-    // Transient failure — safe to retry later
+    // Transient failure; this trace is dropped, later ones may get through
 } elseif ($result->isPermanentFailure()) {
     // Non-retryable — check API key, payload, etc.
     error_log("Permanent submission failure: " . $result->getMessage());

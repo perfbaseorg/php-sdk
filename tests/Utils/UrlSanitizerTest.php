@@ -142,4 +142,45 @@ class UrlSanitizerTest extends BaseTest
             UrlSanitizer::sanitize('/x?coupon=SUMMER&order_ref=123&page=1', ['coupon', 'Order_Ref'])
         );
     }
+
+    /**
+     * @covers ::sanitize
+     */
+    public function testHidesSecretPathSegmentsAndKeepsTheRest(): void
+    {
+        $this->assertSame(
+            'https://example.com/users/[hidden]/orders/123',
+            UrlSanitizer::sanitize('https://example.com/users/jane%40example.test/orders/123')
+        );
+        $this->assertSame('/password/reset/[hidden]', UrlSanitizer::sanitize('/password/reset/abc12345'));
+        $this->assertSame('/reset//[hidden]/', UrlSanitizer::sanitize('/reset//abc12345/'));
+        $this->assertSame(
+            '//cdn.example.com/d/[hidden]?page=2',
+            UrlSanitizer::sanitize('//cdn.example.com/d/550e8400-e29b-41d4-a716-446655440000?page=2')
+        );
+        $this->assertSame(
+            'https://0123456789abcdef.example.net/2026/12/29/iphone-15-pro-max-256gb',
+            UrlSanitizer::sanitize('https://0123456789abcdef.example.net/2026/12/29/iphone-15-pro-max-256gb')
+        );
+    }
+
+    /**
+     * @covers ::sanitize
+     */
+    public function testRedactsSecretValuesUnderHarmlessNames(): void
+    {
+        $this->assertSame(
+            '/x?u=REDACTED&q=blue+shoes&id=REDACTED&page=2&card=REDACTED&p=REDACTED',
+            UrlSanitizer::sanitize(
+                '/x?u=jane%40example.test&q=blue+shoes&id=550e8400-e29b-41d4-a716-446655440000'
+                . '&page=2&card=4111+1111+1111+1111&p=%2B66812345678901'
+            )
+        );
+        $this->assertSame(
+            '/x?next=REDACTED&back=%2Fblog%2Fhello&to=REDACTED',
+            UrlSanitizer::sanitize(
+                '/x?next=%2Freset%2Fabc12345&back=%2Fblog%2Fhello&to=https%3A%2F%2Fexample.com%2Fa%3Ftoken%3D1'
+            )
+        );
+    }
 }
