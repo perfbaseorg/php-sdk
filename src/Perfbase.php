@@ -177,49 +177,48 @@ class Perfbase
     /**
      * Sends collected profiling data to the API.
      *
-     * Resets trace state on success. On failure, trace state is preserved
-     * so the caller can decide whether to retry or discard.
+     * The trace is cleared in every case: success, refusal, or an exception.
+     * A failed trace is not kept in the extension, so it can never end up in
+     * the next one.
      *
      * @return SubmitResult
      * @throws PerfbaseException When the extension returns no trace data or an invalid version.
      */
     public function submitTrace(): SubmitResult
     {
-        // Snapshot the combined feature flags before reading the trace
-        // data — the UI uses this to explain missing columns (zero CPU
-        // times, coarse-clock quantized wall times, etc). Attached as a
-        // regular trace attribute so it rides along in the MessagePack
-        // payload's `a` block; the receiver parses it back to an int.
-        $this->extension->setAttribute('feature_flags', (string) $this->extension->getFlags());
+        try {
+            // Snapshot the combined feature flags before reading the trace
+            // data — the UI uses this to explain missing columns (zero CPU
+            // times, coarse-clock quantized wall times, etc). Attached as a
+            // regular trace attribute so it rides along in the MessagePack
+            // payload's `a` block; the receiver parses it back to an int.
+            $this->extension->setAttribute('feature_flags', (string) $this->extension->getFlags());
 
-        $traceData = $this->getTraceData();
+            $traceData = $this->getTraceData();
 
-        if ($traceData === '') {
-            throw new PerfbaseException('Extension returned empty trace data');
-        }
+            if ($traceData === '') {
+                throw new PerfbaseException('Extension returned empty trace data');
+            }
 
-        $wireVersion = $this->extension->getWireVersion();
-        if ($wireVersion <= 0) {
-            throw new PerfbaseException('Extension returned invalid wire version');
-        }
+            $wireVersion = $this->extension->getWireVersion();
+            if ($wireVersion <= 0) {
+                throw new PerfbaseException('Extension returned invalid wire version');
+            }
 
-        $extensionVersion = $this->extension->getVersion();
-        if ($extensionVersion === '') {
-            throw new PerfbaseException('Extension returned invalid release version');
-        }
+            $extensionVersion = $this->extension->getVersion();
+            if ($extensionVersion === '') {
+                throw new PerfbaseException('Extension returned invalid release version');
+            }
 
-        $result = $this->apiClient->submitTrace(
-            $traceData,
-            $extensionVersion,
-            $wireVersion,
-            gmdate('Y-m-d\TH:i:s\Z')
-        );
-
-        if ($result->isSuccess()) {
+            return $this->apiClient->submitTrace(
+                $traceData,
+                $extensionVersion,
+                $wireVersion,
+                gmdate('Y-m-d\TH:i:s\Z')
+            );
+        } finally {
             $this->reset();
         }
-
-        return $result;
     }
 
     /**

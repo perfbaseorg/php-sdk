@@ -272,7 +272,7 @@ class PerfbaseTest extends BaseTest
     /**
      * @covers ::submitTrace
      */
-    public function testSubmitTraceDoesNotResetOnFailure(): void
+    public function testSubmitTraceResetsOnFailure(): void
     {
         $extensionData = 'test-binary-data';
         $this->mockExtension->shouldReceive('isAvailable')->once()->andReturn(true);
@@ -282,7 +282,7 @@ class PerfbaseTest extends BaseTest
         $this->mockExtension->shouldReceive('getSpanData')->once()->andReturn($extensionData);
         $this->mockExtension->shouldReceive('getWireVersion')->once()->andReturn(1);
         $this->mockExtension->shouldReceive('getVersion')->once()->andReturn('0.1.0');
-        $this->mockExtension->shouldReceive('reset')->once(); // Only destructor, NOT submitTrace
+        $this->mockExtension->shouldReceive('reset')->twice(); // Called by submitTrace and destructor
         $this->mockApiClient->shouldReceive('submitTrace')
             ->once()
             ->with($extensionData, '0.1.0', 1, Mockery::pattern('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/'))
@@ -294,9 +294,9 @@ class PerfbaseTest extends BaseTest
 
         $this->assertTrue($result->isRetryable());
 
-        // Verify span state is preserved
+        // Verify nothing of the failed trace is kept
         $activeSpanNames = $this->getPrivateFieldValue($perfbase, 'activeSpanNames');
-        $this->assertContains('test-span', $activeSpanNames);
+        $this->assertSame([], $activeSpanNames);
     }
 
     /**
@@ -357,7 +357,7 @@ class PerfbaseTest extends BaseTest
         $this->mockExtension->shouldReceive('setAttribute')->once()->with('feature_flags', '0');
         $this->mockExtension->shouldReceive('getSpanData')->once()->andReturn('binary-data');
         $this->mockExtension->shouldReceive('getWireVersion')->once()->andReturn(0);
-        $this->mockExtension->shouldReceive('reset')->once(); // destructor
+        $this->mockExtension->shouldReceive('reset')->twice(); // submitTrace and destructor
 
         $perfbase = new Perfbase($this->config, $this->mockExtension, $this->mockApiClient);
 
@@ -377,7 +377,7 @@ class PerfbaseTest extends BaseTest
         $this->mockExtension->shouldReceive('getSpanData')->once()->andReturn('binary-data');
         $this->mockExtension->shouldReceive('getWireVersion')->once()->andReturn(1);
         $this->mockExtension->shouldReceive('getVersion')->once()->andReturn('');
-        $this->mockExtension->shouldReceive('reset')->once(); // destructor
+        $this->mockExtension->shouldReceive('reset')->twice(); // submitTrace and destructor
 
         $perfbase = new Perfbase($this->config, $this->mockExtension, $this->mockApiClient);
 
@@ -397,7 +397,7 @@ class PerfbaseTest extends BaseTest
         $this->mockExtension->shouldReceive('getSpanData')->once()->andReturn('');
         $this->mockExtension->shouldReceive('getVersion')->never();
         $this->mockExtension->shouldReceive('getWireVersion')->never();
-        $this->mockExtension->shouldReceive('reset')->once(); // destructor
+        $this->mockExtension->shouldReceive('reset')->twice(); // submitTrace and destructor
 
         $perfbase = new Perfbase($this->config, $this->mockExtension, $this->mockApiClient);
 
