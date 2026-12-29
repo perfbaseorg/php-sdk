@@ -112,3 +112,52 @@ if (!function_exists('perfbase_get_flags')) {
         return 0;
     }
 }
+
+if (!function_exists('perfbase_event')) {
+    /**
+     * Marks a moment in the trace.
+     *
+     * @param array<array-key, mixed> $data
+     */
+    function perfbase_event(string $name, array $data = []): bool
+    {
+        // Stub only—no implementation needed
+        return false;
+    }
+}
+
+if (!function_exists('perfbase_pause')) {
+    /**
+     * Stops recording until `perfbase_resume()`.
+     */
+    function perfbase_pause(): bool
+    {
+        // Stub only—no implementation needed
+        return false;
+    }
+}
+
+if (!function_exists('perfbase_resume')) {
+    /**
+     * Records again after `perfbase_pause()`.
+     */
+    function perfbase_resume(): bool
+    {
+        // Stub only—no implementation needed
+        return false;
+    }
+}
+
+if (!function_exists('perfbase_decode')) {
+    /**
+     * Turns the bytes of a trace into an array with readable keys, or false
+     * when they are not a trace.
+     *
+     * @return array<string, mixed>|false
+     */
+    function perfbase_decode(string $trace)
+    {
+        // Stub only—no implementation needed
+        return false;
+    }
+}

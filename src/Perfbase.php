@@ -297,6 +297,39 @@ class Perfbase
     }
 
     /**
+     * Marks a moment in the trace, such as an order that was paid.
+     *
+     * @param string $name
+     * @param array<array-key, mixed> $data Texts, numbers and booleans to keep with it
+     * @return bool False when nothing is being recorded or the extension is too old
+     */
+    public function addEvent(string $name, array $data = []): bool
+    {
+        return function_exists('perfbase_event') && perfbase_event($name, $data);
+    }
+
+    /**
+     * Stops recording until resume(), for example around code that is not of
+     * interest. Functions that are running are not billed for the time.
+     *
+     * @return bool False when nothing is being recorded or the extension is too old
+     */
+    public function pause(): bool
+    {
+        return function_exists('perfbase_pause') && perfbase_pause();
+    }
+
+    /**
+     * Records again after pause().
+     *
+     * @return bool False when the trace was not paused or the extension is too old
+     */
+    public function resume(): bool
+    {
+        return function_exists('perfbase_resume') && perfbase_resume();
+    }
+
+    /**
      * @throws PerfbaseInvalidSpanException
      */
     private function validateSpanName(string $spanName): string

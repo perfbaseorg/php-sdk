@@ -305,6 +305,24 @@ Add a custom attribute to the current trace.
 $perfbase->setAttribute('cache_hit_ratio', '0.85');
 ```
 
+#### `addEvent(string $name, array $data = []): bool`
+Mark a moment in the trace, with texts, numbers and booleans to keep with it.
+
+```php
+$perfbase->addEvent('order_paid', ['items' => 3, 'method' => 'card']);
+```
+
+#### `pause(): bool` and `resume(): bool`
+Leave a part of the code out of the trace. Functions that are running are not billed for the time.
+
+```php
+$perfbase->pause();
+$report->render();
+$perfbase->resume();
+```
+
+All three return `false` when nothing is being recorded, or when the installed extension does not have them yet.
+
 #### `submitTrace(): SubmitResult`
 Submit collected profiling data to Perfbase. The session is reset in every case (success, refusal or exception), so a trace that could not be sent is gone and never mixes into the next one.
 
