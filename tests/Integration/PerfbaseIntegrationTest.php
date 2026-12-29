@@ -229,10 +229,10 @@ class PerfbaseIntegrationTest extends BaseTest
     }
 
     /**
-     * Test that failed submission preserves trace state
+     * Test that a failed submission clears the trace
      * @covers \Perfbase\SDK\Perfbase
      */
-    public function testFailedSubmissionPreservesState(): void
+    public function testFailedSubmissionClearsState(): void
     {
         $this->mockExtension->shouldReceive('isAvailable')->once()->andReturn(true);
         $this->mockExtension->shouldReceive('startSpan')->once();
@@ -242,7 +242,7 @@ class PerfbaseIntegrationTest extends BaseTest
         $this->mockExtension->shouldReceive('setAttribute')->once()->with('feature_flags', '0');
         $this->mockExtension->shouldReceive('getWireVersion')->once()->andReturn(1);
         $this->mockExtension->shouldReceive('getVersion')->once()->andReturn('0.1.0');
-        $this->mockExtension->shouldReceive('reset')->once(); // destructor only
+        $this->mockExtension->shouldReceive('reset')->twice(); // submitTrace and destructor
 
         $this->mockHttpClient->shouldReceive('post')
             ->once()
