@@ -67,7 +67,7 @@ composer require perfbase/php-sdk:^1.0
 The `ext-perfbase` PHP extension is required for the SDK to function. Install it using:
 
 ```bash
-bash -c "$(curl -fsSL https://cdn.perfbase.com/install.sh)"
+curl -fsSL https://cdn.perfbase.com/install.sh | bash
 ```
 
 **Important**: Restart your web server or PHP-FPM service after installation.
@@ -500,7 +500,7 @@ php -m | grep perfbase
 php --ini
 
 # Reinstall extension
-bash -c "$(curl -fsSL https://cdn.perfbase.com/install.sh)"
+curl -fsSL https://cdn.perfbase.com/install.sh | bash
 ```
 
 ### Connection Issues
